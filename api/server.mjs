@@ -5,7 +5,7 @@ const PORT = process.env.PORT || 10000;
 const KEY = (process.env.KIMI_API_KEY || "").trim();
 const HAS_KEY = KEY && KEY !== "SET_ME";
 const BASE = (process.env.KIMI_BASE_URL || "https://api.moonshot.ai/v1").replace(/\/$/, "");
-const MODEL = process.env.KIMI_MODEL || "kimi-k2.6";
+const MODEL = process.env.KIMI_MODEL || "kimi-k3.2-flash";
 const ORIGINS = (process.env.ALLOWED_ORIGIN || "").split(",").map(s => s.trim()).filter(Boolean);
 const PER_IP = Number(process.env.RATE_PER_IP || 20);        // requests per IP per window
 const WINDOW_MS = 10 * 60 * 1000;
@@ -58,8 +58,9 @@ async function kimi(messages, maxTokens) {
       method: "POST",
       signal: ctrl.signal,
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${KEY}` },
-      // k2.6 thinks by default (slow, eats max_tokens) and rejects custom temperature
-      body: JSON.stringify({ model: MODEL, messages, max_tokens: maxTokens, thinking: { type: "disabled" } })
+      // K3 models always think (reasoning counts towards the token cap) and default to max effort: ask for
+      // the lowest one. Sampling parameters are fixed: don't send temperature.
+      body: JSON.stringify({ model: MODEL, messages, max_completion_tokens: maxTokens, reasoning_effort: "low" })
     });
     if (!r.ok) throw new Error(`kimi ${r.status} ${(await r.text()).slice(0, 200)}`);
     const j = await r.json();
@@ -77,7 +78,7 @@ async function announce({ project, level }) {
   const user = `${levelHint(l)}
 ${p ? `Base the announcement on this (real, boring) project: "${p}".` : "Invent the subject."}
 Return ONLY JSON: {"quote": "<1-2 sentence announcement, max 28 words, one or two short sentences>", "kicker": "<one short deadpan closing line, max 14 words>"}`;
-  const out = await kimi([{ role: "system", content: SYSTEM }, { role: "user", content: user }], 400);
+  const out = await kimi([{ role: "system", content: SYSTEM }, { role: "user", content: user }], 1000);
   const m = out.match(/\{[\s\S]*\}/);
   const j = JSON.parse(m ? m[0] : out);
   return { quote: clip(j.quote, 400), kicker: clip(j.kicker, 160) };
@@ -91,7 +92,7 @@ You are now the CEO on an earnings call answering analysts. Never give a concret
     if (h && (h.role === "user" || h.role === "assistant")) msgs.push({ role: h.role, content: clip(h.content, 600) });
   }
   msgs.push({ role: "user", content: clip(question, 200) || "Can you be more specific?" });
-  return { answer: clip(await kimi(msgs, 350), 600) };
+  return { answer: clip(await kimi(msgs, 1000), 600) };
 }
 
 function send(res, code, obj, origin) {

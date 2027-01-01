@@ -41,7 +41,7 @@ Without a key the page still works, using the built-in templates.
 | Variable | Default | Purpose |
 |---|---|---|
 | `KIMI_API_KEY` | — | Required for live generation |
-| `KIMI_MODEL` | `kimi-k2.6` | Model ID |
+| `KIMI_MODEL` | `kimi-k3.2-flash` | Model ID (a K3 model: the request sends `reasoning_effort`) |
 | `KIMI_BASE_URL` | `https://api.moonshot.ai/v1` | Any OpenAI-compatible base URL |
 | `ALLOWED_ORIGIN` | — | Comma-separated origins allowed to call the API (required: if unset, every POST gets 403) |
 | `RATE_PER_IP` | `20` | Requests per IP per 10 minutes |
